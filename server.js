@@ -226,7 +226,6 @@
 // const PORT = process.env.PORT || 5000;
 // app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
 
-
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -277,6 +276,12 @@ const storage = multer.diskStorage({
   filename: (req, file, cb) => cb(null, uuidv4() + path.extname(file.originalname))
 });
 const upload = multer({ storage, limits: { fileSize: 500 * 1024 * 1024 } });
+
+// ── Root Health Route ──────────────────────────────────────────────────────────
+// This ensures that when you visit https://memback.onrender.com, it displays a working message
+app.get('/', (req, res) => {
+  res.send('🚀 memback API is running smoothly...');
+});
 
 // ── Memory routes ──────────────────────────────────────────────────────────────
 app.get('/api/memories', async (req, res) => {
@@ -360,7 +365,6 @@ app.delete('/api/music', async (req, res) => {
 });
 
 // ── Seed data ──────────────────────────────────────────────────────────────────
-// NOTE: Jhol = youtu.be/_yChYkbrPsw  |  Kudmayi x Madhaniya = same link (update below if different)
 const DEFAULT_TRACKS = [
   { title: 'Jhol', youtubeUrl: 'https://youtu.be/BWczaSneA0Q?si=_eXFyta5mZJmfQNq', startSec: 101, endSec: 153, order: 1 },
   { title: 'Meri Zindagi Hai Tu', youtubeUrl: 'https://www.youtube.com/watch?v=AlThHncDnHE', startSec: 0, order: 2 },
@@ -369,7 +373,6 @@ const DEFAULT_TRACKS = [
   { title: '10 e 10', youtubeUrl: 'https://www.youtube.com/watch?v=grsaz65N3HQ', startSec: 0, order: 5 },
 ];
 
-// Force-reseed endpoint — wipes DB and inserts fresh. Visit once in browser.
 app.get('/api/music/reseed', async (req, res) => {
   try {
     await Music.deleteMany({});
@@ -384,8 +387,7 @@ async function seedMusic() {
   const musicCount = await Music.countDocuments();
   const memoryCount = await Memory.countDocuments();
   const reelCount = await Reel.countDocuments();
-  
-  // Only auto-seed if the entire database is fresh (all collections empty)
+
   if (musicCount === 0 && memoryCount === 0 && reelCount === 0) {
     await Music.insertMany(DEFAULT_TRACKS);
     console.log('🎵 Fresh database detected. Seeded default music tracks');
@@ -393,12 +395,6 @@ async function seedMusic() {
 }
 mongoose.connection.once('open', seedMusic);
 
-// ── Serve React build ──────────────────────────────────────────────────────────
-const frontendBuild = path.join(__dirname, '../frontend/build');
-app.use(express.static(frontendBuild));
-app.get('/{*splat}', (req, res) => {
-  res.sendFile(path.join(frontendBuild, 'index.html'));
-});
-
+// ── Port configuration ─────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
